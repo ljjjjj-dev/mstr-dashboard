@@ -14,6 +14,7 @@ import {
   scheduleSaveUserData,
 } from './store.js';
 import { ChartManager, MA_KEYS, VIEWS } from './charts.js';
+import { initAiTab } from './ai.js';
 
 const {
   sma,
@@ -58,6 +59,7 @@ const TAB_TITLES = {
   strategy: '持仓与计划',
   compare: '对比与定投',
   qdii: '场外 QDII',
+  ai: 'AI 投研',
 };
 
 const TERMS = {
@@ -75,6 +77,8 @@ const TERMS = {
   cross: '短期均线上穿长期均线叫金叉，下穿叫死叉，属于慢半拍的趋势确认信号。',
   vol: '今天（日线）成交量是前 20 天平均成交量的多少倍。放大说明今天买卖很活跃。',
   mnav: '微策略的核心资产就是比特币。官网溢价倍数（mNAV）看的是：买它的股票，比直接买它手里的比特币贵了多少。比如 1.20 倍就是贵了 20%（溢价），0.95 倍就是打了 95 折（折价）。',
+  holdings: 'Strategy 官网最新披露的公司累计持有比特币总枚数，以及占全球 2100 万枚比特币总量上限的百分比。',
+  debt: '公司买币除了发股票，还借了低息长期债务和优先股。这里列出股票总市值与债务规模，方便评估极端熊市下的偿债安全垫。',
 };
 
 const RULES = {
@@ -209,7 +213,7 @@ function applyTheme(theme) {
   const isDark = S.userData.prefs.theme === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#000000' : '#F5F5F7');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#111113' : '#F5F5F7');
   const icon = $('themeIcon');
   if (icon) {
     icon.innerHTML = isDark
@@ -285,13 +289,27 @@ function setChartLayout(layout) {
   $('chartsDualWrap').classList.toggle('chart-split-dual', layout === 'dual');
 }
 
-function switchTab(tab) {
+function switchTab(tab, updateHash = true) {
   if (!TAB_TITLES[tab]) return;
   S.tab = tab;
   $('pageTitle').textContent = TAB_TITLES[tab];
-  document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
-  document.querySelectorAll('#mobileNav button').forEach((b) => b.classList.toggle('primary', b.dataset.tab === tab));
+  document.querySelectorAll('.nav-btn').forEach((b) => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('#mobileNav button').forEach((b) => {
+    const active = b.dataset.tab === tab;
+    b.classList.toggle('primary', active);
+    b.setAttribute('aria-selected', String(active));
+  });
   document.querySelectorAll('.view-pane').forEach((p) => p.classList.toggle('active', p.dataset.pane === tab));
+  if (updateHash && location.hash !== '#' + tab) {
+    history.replaceState(null, '', '#' + tab);
+  }
+  if (tab === 'compare' && !S.magAt) loadMag().then(() => { renderSources(); renderMag(); });
+  if (tab === 'qdii' && !S.qdiiAt) loadQdii().then(() => { renderSources(); renderQdii(); });
+  if (tab === 'ai') aiController.onEnterTab();
 
   charts.ensureChartsForTab(tab, chartCallbacks(), S.chartLayout, S.btcView === '4h');
   renderCurrentTabCharts();
@@ -432,12 +450,22 @@ function renderHeader() {
   $('sideMstrPrice').textContent = money(price);
   $('sideMstrChg').textContent = pct(chg);
   $('sideMstrChg').className = 'mini-quote-chg ' + dirClass(chg);
+  if ($('mobMstrPrice')) {
+    $('mobMstrPrice').textContent = money(price);
+    $('mobMstrChg').textContent = pct(chg);
+    $('mobMstrChg').className = dirClass(chg);
+  }
 
   const btcPrev = S.btc.bars.at(-2).close;
   const btcChg = (S.btcPrice / btcPrev - 1) * 100;
   $('sideBtcPrice').textContent = money0(S.btcPrice);
   $('sideBtcChg').textContent = pct(btcChg);
   $('sideBtcChg').className = 'mini-quote-chg ' + dirClass(btcChg);
+  if ($('mobBtcPrice')) {
+    $('mobBtcPrice').textContent = money0(S.btcPrice);
+    $('mobBtcChg').textContent = pct(btcChg);
+    $('mobBtcChg').className = dirClass(btcChg);
+  }
 
   document.title = `${money(e ? e.price : price)} ${pct(e ? e.change : chg)} · MSTR 看盘`;
 }
@@ -456,6 +484,12 @@ function renderTiaPanels() {
   if (ovBadge) {
     ovBadge.textContent = `现价 ${money0(S.btcPrice)} (${pct(btcChg)})`;
   }
+  const nowLbl = $('tiaMapNowLabel');
+  if (nowLbl) {
+    nowLbl.innerHTML = `蓝点现价：<b style="color:var(--blue)">${money0(S.btcPrice)}</b>（实时）`;
+  }
+
+  const pillCls = (tf) => (tf.includes('周') ? 'tf-week' : tf.includes('4') ? 'tf-h4' : tf.includes('实时') ? 'tf-live' : 'tf-day');
 
   const trackEl = $('tiaOvTrack');
   const nodesEl = $('tiaOvNodes');
@@ -463,15 +497,34 @@ function renderTiaPanels() {
     trackEl.innerHTML = S.tia.mapPoints
       .map((pt) => `<span class="price-map-dot ${pt.kind === 'current' ? 'current' : ''}" style="left:${pt.posPct.toFixed(1)}%" title="${esc(pt.label)} ${money0(pt.price)}"></span>`)
       .join('');
-    nodesEl.innerHTML = S.tia.mapPoints
-      .map(
-        (pt) => `<div class="map-chip ${pt.kind === 'current' ? 'current' : ''}">
-          <div class="map-chip-top"><span>${esc(pt.label)}</span><span>${esc(pt.tf)}</span></div>
-          <div class="map-chip-price">${money0(pt.price)}</div>
-          <div class="map-chip-diff">${esc(pt.diffText)}</div>
-        </div>`
-      )
-      .join('');
+
+    const supports = S.tia.mapPoints
+      .filter((pt) => pt.kind !== 'current' && pt.price < S.btcPrice)
+      .sort((a, b) => b.price - a.price);
+    const resistances = S.tia.mapPoints
+      .filter((pt) => pt.kind !== 'current' && pt.price >= S.btcPrice)
+      .sort((a, b) => a.price - b.price);
+
+    const renderLevelRow = (pt) => `<div class="level-row">
+      <span class="level-row-left">
+        <span class="tf-pill ${pillCls(pt.tf)}">${esc(pt.tf)}</span>
+        <span>${esc(pt.label)}</span>
+      </span>
+      <span class="level-row-right">
+        <span class="level-row-price">${money0(pt.price)}</span>
+        <span class="level-row-diff">${esc(pt.diffText)}</span>
+      </span>
+    </div>`;
+
+    nodesEl.innerHTML = `
+      <div class="level-col">
+        <div class="level-col-head"><span>下方防守支撑（往下跌哪儿托底）</span><span>离现价</span></div>
+        ${supports.length ? supports.map(renderLevelRow).join('') : '<div class="card-sub">当前已处于近期观察区间低位</div>'}
+      </div>
+      <div class="level-col">
+        <div class="level-col-head"><span>上方反弹关口（往上涨哪儿遇阻）</span><span>离现价</span></div>
+        ${resistances.length ? resistances.map(renderLevelRow).join('') : '<div class="card-sub">上方暂无明显密集阻力位</div>'}
+      </div>`;
   }
 
   const tfClassMap = { day: 'tf-day', week: 'tf-week', h4: 'tf-h4', live: 'tf-live' };
@@ -790,10 +843,12 @@ function renderMnavBlock() {
   if (!res) return;
   const f2 = (n) => n.toFixed(2) + ' 倍';
   const row = (a, b) => `<div><dt>${a}</dt><dd>${b}</dd></div>`;
-  const stat = (name, s) =>
-    row(`${name}最高`, `${f2(s.hi[s.field])} (${dateCn(s.hi.date)})`) +
-    row(`${name}最低`, `${f2(s.lo[s.field])} (${dateCn(s.lo.date)})`) +
-    row(`${name}平均`, f2(s.avg));
+  const stat = (s) =>
+    row('区间最高', `${f2(s.hi[s.field])} (${dateCn(s.hi.date)})`) +
+    row('区间最低', `${f2(s.lo[s.field])} (${dateCn(s.lo.date)})`) +
+    row('区间平均', f2(s.avg));
+  const shareText = (sh) =>
+    sh <= 0.5 ? '处于区间最低水平' : sh >= 99.5 ? '处于区间最高水平' : `比区间内 ${sh.toFixed(0)}% 的日子高`;
 
   if (S.mnavMode === 'official') {
     $('mnavLegend').innerHTML = `
@@ -802,15 +857,15 @@ function renderMnavBlock() {
     const live = toNum(S.kpi?.btc?.mNav);
     const fallbackNow = S.history.find((r) => r.mNav != null)?.mNav || 0;
     $('mnavNow').textContent = (live > 0 ? live : fallbackNow).toFixed(2) + ' 倍';
-    $('mnavSay').textContent = res.b ? `旧算法约 ${res.b.now.toFixed(2)} 倍（比过去 ${res.b.share.toFixed(0)}% 的日子高）` : '官网现行口径';
-    $('mnavFacts').innerHTML =
-      (res.a ? stat('现行', { ...res.a, field: 'mNav' }) : '') + (res.b ? stat('旧版', { ...res.b, field: 'mNavEntVal' }) : '');
+    $('mnavSay').textContent = res.a ? `现行口径 · ${shareText(res.a.share)}` : res.b ? `旧口径约 ${res.b.now.toFixed(2)} 倍（${shareText(res.b.share)}）` : '官网现行口径';
+    const primary = res.a ? { ...res.a, field: 'mNav' } : res.b ? { ...res.b, field: 'mNavEntVal' } : null;
+    $('mnavFacts').innerHTML = primary ? stat(primary) : '';
     $('mnavNote').textContent = '虚线 1 倍代表股票价格正好等于它手里的净比特币价值；2026/07/23 官网调整过一次算法。';
   } else {
     $('mnavLegend').innerHTML = `<span class="legend-item"><span class="legend-line" style="background:var(--btc)"></span>简化口径：总市值 ÷ 持币总价值（日线）</span>`;
     $('mnavNow').textContent = res.s ? f2(res.s.now) : '--';
-    $('mnavSay').textContent = res.s ? `比区间内 ${res.s.share.toFixed(0)}% 的日子高` : '';
-    $('mnavFacts').innerHTML = res.s ? stat('', { ...res.s, field: 'simple' }) : '';
+    $('mnavSay').textContent = res.s ? shareText(res.s.share) : '';
+    $('mnavFacts').innerHTML = res.s ? stat({ ...res.s, field: 'simple' }) : '';
     $('mnavNote').textContent = '未扣除债务，仅用来回看 2020 年以来的大周期溢价冷热。';
   }
 }
@@ -986,8 +1041,8 @@ function renderPlan() {
           const tested = r.showBack ? backtestRule(r, S.mstr?.bars || [], S.history || []) : null;
           const backRow = !r.showBack ? '' : `<tr><td colspan="4" class="wrap-cell"><div class="explain-box">${backText(tested)}</div></td></tr>`;
           return `<tr class="tr-hover">
-            <td><span class="badge ${r.firedAt ? 'badge-btc' : 'badge-neutral'}">${r.firedAt ? '已到 ' + dateCn(r.firedAt) : '监控中'}</span></td>
-            <td class="wrap-cell"><b>${esc(RULES[r.type].label(r.value))}</b><div style="font-size:11px;color:var(--text-tertiary)">${esc(ruleDistance(r))}</div></td>
+            <td><span class="badge ${r.firedAt ? 'badge-state-warn' : 'badge-neutral'}">${r.firedAt ? '已到 ' + dateCn(r.firedAt) : '监控中'}</span></td>
+            <td class="wrap-cell"><b>${esc(RULES[r.type].label(r.value))}</b><div style="font-size:11.5px;color:var(--text-tertiary)">${esc(ruleDistance(r))}</div></td>
             <td class="wrap-cell">${esc(r.note) || '<span class="warn">未写</span>'}</td>
             <td>
               ${r.type === 'date' ? '' : `<button type="button" class="pill-btn sm" data-act="back" data-id="${r.id}">${r.showBack ? '收起' : '历史回看'}</button>`}
@@ -1044,13 +1099,13 @@ function checkPlan() {
 
 function buildMagPicksUI() {
   const shown = new Set(S.userData.prefs.magShown);
+  if ($('magCount')) $('magCount').textContent = String(shown.size);
   const pick = ([sym, name, color]) =>
     `<label><input type="checkbox" data-sym="${sym}" ${shown.has(sym) ? 'checked' : ''}><i style="background:${color}"></i>${name}</label>`;
   $('magPicks').innerHTML = [
+    ['核心与指数', [MAG_BTC_ITEM, ...MAG_EXTRA_LIST, ...MAG_CN_LIST]],
     ['美股七姐妹', MAG7_LIST],
-    ['各行业龙头', MAG_LEAD_LIST],
-    ['核心关注', MAG_EXTRA_LIST],
-    ['加密与A股', [MAG_BTC_ITEM, ...MAG_CN_LIST]],
+    ['各行业代表', MAG_LEAD_LIST],
   ]
     .map(([title, list]) => `<div class="mag-row"><b>${title}</b><div class="mag-list">${list.map(pick).join('')}</div></div>`)
     .join('');
@@ -1059,16 +1114,20 @@ function buildMagPicksUI() {
 async function loadMag() {
   if (S.magAt && Date.now() - S.magAt < 600000) return;
   S.mag = S.mag || {};
+  const failedList = [];
   const got = await Promise.allSettled(MAG_LOAD.map((sym) => getJson('/api/chart?symbol=' + encodeURIComponent(sym))));
   got.forEach((g, i) => {
     if (g.status === 'fulfilled') S.mag[MAG_LOAD[i]] = parseDaily(g.value);
+    else failedList.push(MAG_LOAD[i]);
   });
-  S.magFailed = got.filter((g) => g.status !== 'fulfilled').length;
+  S.magFailed = failedList.length;
+  S.magFailedSyms = failedList;
   S.health.mag = S.magFailed === 0;
   S.magAt = Date.now();
 }
 
 function renderMag() {
+  if ($('magCount')) $('magCount').textContent = String(S.userData.prefs.magShown.length);
   if (!S.mag || !S.mstr) return;
   if (S.tab === 'compare') charts.initMag();
   const shown = new Set(S.userData.prefs.magShown);
@@ -1085,13 +1144,15 @@ function renderMag() {
         const w = Math.min(100, Math.round((Math.abs(l.change) / maxAbs) * 100));
         const col = l.change >= 0 ? 'var(--up)' : 'var(--down)';
         return `<tr class="tr-hover">
-          <td><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:7px;height:7px;border-radius:99px;background:${colorMap[sym] || 'var(--blue)'}"></i>${MAG_BOLD.has(sym) ? `<b>${names[sym]}</b>` : names[sym]} <span style="font-size:11px;color:var(--text-tertiary)">${codes[sym] || sym}</span></span></td>
+          <td><span style="display:inline-flex;align-items:center;gap:6px"><i style="display:inline-block;width:7px;height:7px;border-radius:99px;background:${colorMap[sym] || 'var(--blue)'}"></i>${MAG_BOLD.has(sym) ? `<b>${names[sym]}</b>` : names[sym]} <span style="font-size:11.5px;color:var(--text-tertiary)">${codes[sym] || sym}</span></span></td>
           <td class="${dirClass(l.change)}" style="font-weight:600">${pct(l.change)}<span class="perf-bar-bg"><div class="perf-bar-fill" style="width:${w}%;background:${col}"></div></span></td>
         </tr>`;
       })
       .join('') +
     '</tbody>';
-  $('magNote').textContent = S.magFailed ? `有 ${S.magFailed} 只标的暂未取到。` : '';
+  $('magNote').textContent = S.magFailedSyms?.length
+    ? `暂未取到：${S.magFailedSyms.map((s) => names[s] || s).join('、')}（不影响其余标的对比）。`
+    : '';
 }
 
 function renderDca() {
@@ -1175,7 +1236,7 @@ function renderQdii() {
           <td><a href="${esc(r.source_url)}" target="_blank" rel="noopener">${esc(r.code)} ↗</a></td>
           <td><span class="badge ${r.index === '纳指 100' ? 'badge-blue' : 'badge-neutral'}">${r.index}</span></td>
           <td>${rate(r)}</td>
-          <td><span class="badge ${r.st.open ? (r.st.limit >= 1000 ? 'badge-down' : 'badge-btc') : 'badge-neutral'}">${r.st.label}</span></td>
+          <td><span class="badge ${r.st.open ? (r.st.limit >= 1000 ? 'badge-state-ok' : 'badge-state-warn') : 'badge-neutral'}">${r.st.label}</span></td>
           <td style="color:var(--text-secondary)">${since(r)}</td>
         </tr>`
           )
@@ -1231,12 +1292,12 @@ function renderSources() {
       const dStr = dateFn();
       const [word, badgeCls] =
         st === false
-          ? [dStr ? '展示缓存' : '不可用', 'badge-up']
+          ? [dStr ? '展示缓存' : '不可用', 'badge-state-bad']
           : st == null
           ? ['读取中', 'badge-neutral']
           : old
-          ? ['非最新', 'badge-btc']
-          : ['正常', 'badge-down'];
+          ? ['非最新', 'badge-state-warn']
+          : ['正常', 'badge-state-ok'];
       return `<tr class="tr-hover"><td><b>${name}</b></td><td class="wrap-cell">${what}</td><td>${dStr || '--'}</td><td><span class="badge ${badgeCls}">${word}</span></td></tr>`;
     }).join('') +
     '</tbody>';
@@ -1362,8 +1423,13 @@ async function refresh() {
       btc: kb.status === 'fulfilled' ? kb.value.results : S.kpi?.btc,
     };
 
-    await Promise.all([loadMag(), loadQdii()]);
     showAll();
+
+    Promise.all([loadMag(), loadQdii()]).then(() => {
+      renderSources();
+      renderQdii();
+      if (S.tab === 'compare') renderMag();
+    });
   } catch {
     S.fail = true;
     S.health.yahoo = false;
@@ -1379,6 +1445,37 @@ async function refresh() {
   }
 }
 
+function armConfirm(btn, confirmLabel, onConfirm) {
+  if (btn.dataset.armed === '1') {
+    clearTimeout(Number(btn.dataset.armTimer));
+    btn.dataset.armed = '';
+    btn.classList.remove('armed');
+    btn.textContent = btn.dataset.origLabel || btn.textContent;
+    onConfirm();
+    return;
+  }
+  btn.dataset.origLabel = btn.dataset.origLabel || btn.textContent;
+  btn.dataset.armed = '1';
+  btn.classList.add('armed');
+  btn.textContent = confirmLabel;
+  btn.dataset.armTimer = String(
+    setTimeout(() => {
+      btn.dataset.armed = '';
+      btn.classList.remove('armed');
+      btn.textContent = btn.dataset.origLabel;
+    }, 3200)
+  );
+}
+
+let posHintTimer = null;
+function flashPosSaved() {
+  const el = $('posSaveHint');
+  if (!el) return;
+  el.classList.add('visible');
+  clearTimeout(posHintTimer);
+  posHintTimer = setTimeout(() => el.classList.remove('visible'), 1800);
+}
+
 function bindEvents() {
   document.addEventListener('click', (e) => {
     const tabBtn = e.target.closest('[data-tab]');
@@ -1392,23 +1489,66 @@ function bindEvents() {
       const inMetric = helpBtn.closest('.metric-cell');
       const scope = inMetric ? inMetric.closest('.card') : helpBtn.closest('.readout-block, .card');
       const existing = scope?.querySelector(`.explain-box[data-term="${helpBtn.dataset.term}"]`);
+      scope?.querySelectorAll('.q-help-btn').forEach((b) => b.setAttribute('aria-expanded', 'false'));
       if (existing) {
         existing.remove();
         return;
       }
       scope?.querySelectorAll('.explain-box').forEach((x) => x.remove());
+      helpBtn.setAttribute('aria-expanded', 'true');
       const p = document.createElement('div');
       p.className = 'explain-box';
       p.dataset.term = helpBtn.dataset.term;
       p.textContent = TERMS[helpBtn.dataset.term] || '';
-      const anchor = inMetric ? inMetric.closest('.metrics-strip') : helpBtn.closest('.readout-head, .card-header');
-      anchor?.after(p);
+      if (inMetric && window.innerWidth <= 1120) {
+        inMetric.appendChild(p);
+      } else {
+        const anchor = inMetric ? inMetric.closest('.metrics-strip') : helpBtn.closest('.readout-head, .card-header');
+        anchor?.after(p);
+      }
       return;
     }
 
     if (!e.target.closest('.menu-wrap')) {
       $('dataMenuPop').hidden = true;
+      $('dataMenuBtn')?.setAttribute('aria-expanded', 'false');
     }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!$('sourceModal').hidden) {
+        $('sourceModal').hidden = true;
+        $('openSourceModal')?.focus();
+        return;
+      }
+      if (!$('dataMenuPop').hidden) {
+        $('dataMenuPop').hidden = true;
+        $('dataMenuBtn')?.setAttribute('aria-expanded', 'false');
+        $('dataMenuBtn')?.focus();
+        return;
+      }
+      document.querySelectorAll('.explain-box').forEach((x) => x.remove());
+      document.querySelectorAll('.q-help-btn[aria-expanded="true"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      document.querySelectorAll('.more-chips-details[open]').forEach((d) => { d.open = false; });
+      return;
+    }
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tabOrder = ['overview', 'charts', 'valuation', 'strategy', 'compare', 'qdii', 'ai'];
+    if (e.key >= '1' && e.key <= '6') {
+      switchTab(tabOrder[Number(e.key) - 1]);
+    } else if (e.key === 'r' || e.key === 'R') {
+      refresh();
+      showToast('正在刷新实时行情…');
+    } else if (e.key === 'p' || e.key === 'P') {
+      $('privacyBtn')?.click();
+    }
+  });
+
+  window.addEventListener('hashchange', () => {
+    const h = location.hash.slice(1);
+    if (TAB_TITLES[h] && h !== S.tab) switchTab(h, false);
   });
 
   $('jumpBtcChartBtn')?.addEventListener('click', () => {
@@ -1439,17 +1579,21 @@ function bindEvents() {
 
   $('dataMenuBtn').addEventListener('click', (e) => {
     e.stopPropagation();
-    $('dataMenuPop').hidden = !$('dataMenuPop').hidden;
+    const nextHidden = !$('dataMenuPop').hidden;
+    $('dataMenuPop').hidden = nextHidden;
+    $('dataMenuBtn').setAttribute('aria-expanded', String(!nextHidden));
   });
 
   $('exportBackupBtn').addEventListener('click', () => {
     $('dataMenuPop').hidden = true;
+    $('dataMenuBtn').setAttribute('aria-expanded', 'false');
     exportUserDataJson(S.userData);
     showToast('已导出 JSON 备份');
   });
 
   $('importBackupBtn').addEventListener('click', () => {
     $('dataMenuPop').hidden = true;
+    $('dataMenuBtn').setAttribute('aria-expanded', 'false');
     $('importFileInput').click();
   });
 
@@ -1458,6 +1602,7 @@ function bindEvents() {
     if (!f) return;
     try {
       const imported = await importUserDataJson(f);
+      if (!window.confirm(`确认导入备份「${f.name}」并覆盖本机当前持仓与计划吗？`)) return;
       S.userData = imported;
       syncInputsFromUserData();
       applyTheme(S.userData.prefs.theme);
@@ -1466,16 +1611,16 @@ function bindEvents() {
       showAll();
       showToast('已恢复备份配置');
     } catch (err) {
-      showToast(err?.message || '导入失败');
+      showToast(err?.message || '导入失败，请确认文件是由本程序导出的 .json 备份');
     } finally {
       e.target.value = '';
     }
   });
 
-  $('openSourceModal').addEventListener('click', () => { $('sourceModal').hidden = false; });
-  $('menuSourceBtn').addEventListener('click', () => { $('dataMenuPop').hidden = true; $('sourceModal').hidden = false; });
-  $('closeSourceModal').addEventListener('click', () => { $('sourceModal').hidden = true; });
-  $('doneSourceModal').addEventListener('click', () => { $('sourceModal').hidden = true; });
+  $('openSourceModal').addEventListener('click', () => { $('sourceModal').hidden = false; $('closeSourceModal')?.focus(); });
+  $('menuSourceBtn').addEventListener('click', () => { $('dataMenuPop').hidden = true; $('sourceModal').hidden = false; $('closeSourceModal')?.focus(); });
+  $('closeSourceModal').addEventListener('click', () => { $('sourceModal').hidden = true; $('openSourceModal')?.focus(); });
+  $('doneSourceModal').addEventListener('click', () => { $('sourceModal').hidden = true; $('openSourceModal')?.focus(); });
   $('sourceModal').addEventListener('click', (e) => { if (e.target === $('sourceModal')) $('sourceModal').hidden = true; });
   $('bannerClose').addEventListener('click', () => { $('banner').hidden = true; });
 
@@ -1584,6 +1729,7 @@ function bindEvents() {
     S.userData.position.cost = $('cost').value;
     S.userData.position.qty = $('qty').value;
     persistUserData();
+    flashPosSaved();
     if (S.mstr) {
       renderReadoutAndOverview();
       if (S.tab === 'charts') charts.drawMstr(S, getChartState(), chartCallbacks(), false);
@@ -1623,12 +1769,21 @@ function bindEvents() {
   });
 
   $('ruleTable').addEventListener('click', (e) => {
-    const id = e.target.dataset.id;
-    const act = e.target.dataset.act;
-    if (!id) return;
+    const btn = e.target.closest('button[data-id]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const act = btn.dataset.act;
     const r = S.userData.plan.rules.find((x) => x.id === id);
     if (!r) return;
-    if (act === 'del') S.userData.plan.rules = S.userData.plan.rules.filter((x) => x.id !== id);
+    if (act === 'del') {
+      armConfirm(btn, '确认删', () => {
+        S.userData.plan.rules = S.userData.plan.rules.filter((x) => x.id !== id);
+        persistUserData();
+        renderPlan();
+        renderPositionAndStress();
+      });
+      return;
+    }
     if (act === 'rearm') r.firedAt = null;
     if (act === 'back') r.showBack = !r.showBack;
     persistUserData();
@@ -1667,11 +1822,14 @@ function bindEvents() {
   });
 
   $('tradeTable').addEventListener('click', (e) => {
-    const id = e.target.dataset.trade;
-    if (!id) return;
-    S.userData.plan.trades = S.userData.plan.trades.filter((x) => x.id !== id);
-    persistUserData();
-    renderPlan();
+    const btn = e.target.closest('button[data-trade]');
+    if (!btn) return;
+    const id = btn.dataset.trade;
+    armConfirm(btn, '确认删', () => {
+      S.userData.plan.trades = S.userData.plan.trades.filter((x) => x.id !== id);
+      persistUserData();
+      renderPlan();
+    });
   });
 
   $('magPicks').addEventListener('change', (e) => {
@@ -1688,7 +1846,7 @@ function bindEvents() {
     const p = e.target.dataset.mpreset;
     if (!p) return;
     if (p === 'core') S.userData.prefs.magShown = ['MSTR', 'BTC', 'QQQ', '^GSPC'];
-    else if (p === 'mag7') S.userData.prefs.magShown = [...DEFAULT_MAG_SHOWN];
+    else if (p === 'mag7') S.userData.prefs.magShown = ['MSTR', 'BTC', ...MAG7_LIST.map((x) => x[0])];
     else if (p === 'all') S.userData.prefs.magShown = MAG_ALL.map((x) => x[0]);
     buildMagPicksUI();
     persistUserData();
@@ -1784,6 +1942,56 @@ function syncInputsFromUserData() {
   renderMaPicks();
 }
 
+function buildAiSnapshot() {
+  const mstrPrice = $('sideMstrPrice')?.textContent || '--';
+  const mstrChg = $('sideMstrChg')?.textContent || '';
+  const btcPrice = $('sideBtcPrice')?.textContent || '--';
+  const btcChg = $('sideBtcChg')?.textContent || '';
+  const mnav = toNum(S.kpi?.btc?.mNav) > 0 ? toNum(S.kpi.btc.mNav) : null;
+  const holdings = toNum(S.kpi?.btc?.btcHoldings) > 0 ? toNum(S.kpi.btc.btcHoldings) : null;
+  const vix = S.vix?.meta?.regularMarketPrice ?? null;
+
+  const briefParts = [`MSTR ${mstrPrice} ${mstrChg}`.trim(), `BTC ${btcPrice} ${btcChg}`.trim()];
+  if (mnav != null) briefParts.push(`官网 mNAV ${Number(mnav).toFixed(2)}x`);
+  if (vix != null) briefParts.push(`VIX ${Number(vix).toFixed(1)}`);
+
+  const lines = [
+    `- MSTR 现价：${mstrPrice}（${mstrChg || '日内'}）`,
+    `- BTC 现价：${btcPrice}（${btcChg || '日内'}）`,
+  ];
+  if (mnav != null) lines.push(`- Strategy 官网现行 mNAV：${Number(mnav).toFixed(2)} 倍（2026/7/23 后含债务与优先股口径）`);
+  if (holdings != null) lines.push(`- Strategy 官网披露持币量：${Number(holdings).toLocaleString('en-US')} 枚 BTC`);
+  if (vix != null) lines.push(`- 美股 VIX 恐慌指数：${Number(vix).toFixed(2)}`);
+
+  return { brief: '已同步看盘快照：' + briefParts.join(' · '), text: lines.join('\n') };
+}
+
+function buildAiPlanSummary() {
+  const pos = S.userData?.position || {};
+  const plan = S.userData?.plan || {};
+  const rules = Array.isArray(S.userData?.rules) ? S.userData.rules : [];
+  const lines = ['【用户脱敏持仓与交易计划（不含总股数与总资产金额）】'];
+  if (pos.cost) lines.push(`- 参考持仓成本价：$${pos.cost}`);
+  if (plan.why) lines.push(`- 买入逻辑/备注：${plan.why}`);
+  if (plan.review) lines.push(`- 复盘计划：${plan.review}`);
+  if (rules.length) {
+    lines.push('- 已设定的监控/触发规则：');
+    for (const r of rules.slice(0, 12)) {
+      const def = RULES[r.type];
+      const lbl = def ? def.label(r.value) : `${r.type}: ${r.value}`;
+      lines.push(`  * ${lbl}${r.note ? `（${r.note}）` : ''}`);
+    }
+  } else {
+    lines.push('- 暂未设定具体触发规则');
+  }
+  return lines.join('\n');
+}
+
+const aiController = initAiTab({
+  getSnapshot: buildAiSnapshot,
+  getPlanSummary: buildAiPlanSummary,
+});
+
 async function init() {
   setRuleInput();
   const { data, source } = await loadUserData();
@@ -1793,9 +2001,15 @@ async function init() {
   applyPrivacyUI();
   syncInputsFromUserData();
   bindEvents();
+  const initHash = location.hash.slice(1);
+  if (TAB_TITLES[initHash] && initHash !== 'overview') switchTab(initHash, false);
 
   await refresh();
-  setInterval(refresh, 60000);
+  aiController.refreshContextPreview();
+  setInterval(async () => {
+    await refresh();
+    aiController.refreshContextPreview();
+  }, 60000);
   setInterval(() => {
     renderBand();
     renderStatus();

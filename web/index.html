@@ -9,11 +9,12 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" href="/icon.png" />
     <link rel="apple-touch-icon" href="/icon.png" />
-    <title>MSTR 看盘 · Strategy Inc</title>
+    <title>MSTR 看盘 · 微策略与比特币白话工作台</title>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
     <div class="shell">
+      <!-- Sidebar -->
       <aside class="sidebar">
         <div class="brand">
           <img class="brand-logo" src="/icon.png" alt="MSTR 看盘" />
@@ -41,41 +42,47 @@
         </div>
 
         <div class="nav-section-label">看盘导航</div>
-        <nav class="nav-list" aria-label="主导航">
-          <button class="nav-btn active" data-tab="overview" type="button">
+        <nav class="nav-list" role="tablist" aria-label="主导航">
+          <button class="nav-btn active" role="tab" aria-selected="true" data-tab="overview" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
               <span>今日总览</span>
             </span>
           </button>
-          <button class="nav-btn" data-tab="charts" type="button">
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="charts" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5v14M9 9h4v6H9zM17 3v18M17 7h3v8h-3zM4 11h2v5H4z"/></svg>
               <span>K 线图解</span>
             </span>
           </button>
-          <button class="nav-btn" data-tab="valuation" type="button">
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="valuation" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5h4a1.5 1.5 0 0 1 0 3h-3a1.5 1.5 0 0 0 0 3h4"/></svg>
               <span>估值与持币</span>
             </span>
           </button>
-          <button class="nav-btn" data-tab="strategy" type="button">
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="strategy" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
               <span>持仓与计划</span>
             </span>
           </button>
-          <button class="nav-btn" data-tab="compare" type="button">
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="compare" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
               <span>对比与定投</span>
             </span>
           </button>
-          <button class="nav-btn" data-tab="qdii" type="button">
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="qdii" type="button">
             <span class="nav-btn-left">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>
               <span>场外 QDII</span>
+            </span>
+          </button>
+          <button class="nav-btn" role="tab" aria-selected="false" data-tab="ai" type="button">
+            <span class="nav-btn-left">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>
+              <span>AI 投研</span>
             </span>
           </button>
         </nav>
@@ -87,7 +94,7 @@
               <span id="syncText">读取配置…</span>
             </span>
           </div>
-          <button class="source-status-btn" id="openSourceModal" type="button">
+          <button class="source-status-btn" id="openSourceModal" type="button" aria-label="查看数据源实时状态">
             <span class="sync-left">
               <span class="sync-dot" id="sourceDot"></span>
               <span id="sourceBrief">数据源检查中</span>
@@ -97,25 +104,26 @@
         </div>
       </aside>
 
+      <!-- Main Column -->
       <div class="main-wrap">
         <header class="topbar">
           <div class="topbar-inner">
             <div class="page-title-group">
-              <div class="page-title" id="pageTitle">今日总览</div>
+              <h1 class="page-title" id="pageTitle">今日总览</h1>
               <span class="session-pill closed" id="chip">载入中</span>
               <div class="page-sub" id="updated">正在读取行情…</div>
             </div>
             <div class="toolbar-actions">
-              <button class="icon-btn" id="refreshBtn" type="button" title="立即刷新行情">
+              <button class="icon-btn" id="refreshBtn" type="button" title="立即刷新行情 (快捷键 R)" aria-label="立即刷新行情">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>
                 <span>刷新</span>
               </button>
-              <button class="icon-btn" id="privacyBtn" type="button" title="隐藏个人持仓金额与股数">
+              <button class="icon-btn" id="privacyBtn" type="button" title="隐藏个人持仓金额与股数 (快捷键 P)" aria-label="切换隐私打码">
                 <svg id="privacyEyeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
                 <span id="privacyLabel">隐私</span>
               </button>
               <div class="menu-wrap">
-                <button class="icon-btn" id="dataMenuBtn" type="button">
+                <button class="icon-btn" id="dataMenuBtn" type="button" aria-label="打开备份与数据源菜单" aria-expanded="false">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8M8 17h8"/></svg>
                   <span>备份</span>
                 </button>
@@ -127,19 +135,26 @@
                 </div>
                 <input id="importFileInput" type="file" accept=".json" hidden />
               </div>
-              <button class="icon-btn" id="themeBtn" type="button" title="切换浅色/深色模式">
+              <button class="icon-btn" id="themeBtn" type="button" title="切换浅色/深色模式" aria-label="切换浅色或深色模式">
                 <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
               </button>
             </div>
           </div>
 
-          <div class="mobile-nav" id="mobileNav">
-            <button class="pill-btn primary" data-tab="overview" type="button">总览</button>
-            <button class="pill-btn" data-tab="charts" type="button">K 线</button>
-            <button class="pill-btn" data-tab="valuation" type="button">估值</button>
-            <button class="pill-btn" data-tab="strategy" type="button">持仓计划</button>
-            <button class="pill-btn" data-tab="compare" type="button">对比</button>
-            <button class="pill-btn" data-tab="qdii" type="button">QDII</button>
+          <div class="mobile-bar-row">
+            <div class="mobile-quote-strip tabular">
+              <span class="mobile-quote-item"><span>MSTR</span><b id="mobMstrPrice">--</b><span id="mobMstrChg">--</span></span>
+              <span class="mobile-quote-item"><span>BTC</span><b id="mobBtcPrice">--</b><span id="mobBtcChg">--</span></span>
+            </div>
+            <div class="mobile-nav" id="mobileNav" role="tablist" aria-label="移动端主导航">
+              <button class="pill-btn primary" role="tab" aria-selected="true" data-tab="overview" type="button">总览</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="charts" type="button">K 线</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="valuation" type="button">估值</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="strategy" type="button">持仓计划</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="compare" type="button">对比</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="qdii" type="button">QDII</button>
+              <button class="pill-btn" role="tab" aria-selected="false" data-tab="ai" type="button">AI 投研</button>
+            </div>
           </div>
         </header>
 
@@ -155,13 +170,13 @@
               <section class="card hero-card">
                 <div class="hero-top">
                   <div class="hero-left">
-                    <div class="hero-eyebrow">
-                      <span>MSTR · 微策略（Strategy Inc）</span>
+                    <div class="hero-heading-row">
+                      <h2 class="hero-heading">MSTR · 微策略（Strategy Inc）</h2>
                       <span class="tf-pill tf-live" id="priceLabel">实时读取中</span>
                     </div>
                     <div class="hero-price-row">
-                      <div class="hero-figure tabular" id="price">--</div>
-                      <span class="badge badge-neutral" id="changeBadge">--</span>
+                      <div class="hero-figure tabular" id="price"><span class="skel"></span></div>
+                      <span class="badge badge-neutral" id="changeBadge">读取中</span>
                       <span class="ext-pill" id="ext" hidden></span>
                     </div>
                     <div class="session-band">
@@ -173,14 +188,14 @@
                       </div>
                       <div class="band-labels" id="bandLabels"></div>
                     </div>
-                    <p class="hero-sentence" id="sentence">正在为您读取最新行情…</p>
+                    <p class="hero-sentence" id="sentence">正在读取最新实时价格与比特币联动状态…</p>
                   </div>
 
                   <div class="hero-right-stack">
                     <button class="status-box" data-tab="strategy" type="button">
                       <div class="status-box-head">
                         <span>我的持仓浮盈亏</span>
-                        <span style="color:var(--blue)">设置成本 ›</span>
+                        <span class="status-link-hint">设置成本 ›</span>
                       </div>
                       <div class="status-box-val tabular" id="heroPosVal">未填成本价</div>
                       <div class="status-box-sub" id="heroPosSub">点击填入成本价与股数</div>
@@ -189,7 +204,7 @@
                     <button class="status-box" data-tab="strategy" type="button">
                       <div class="status-box-head">
                         <span>我的交易计划</span>
-                        <span style="color:var(--blue)">管理计划 ›</span>
+                        <span class="status-link-hint">管理计划 ›</span>
                       </div>
                       <div class="status-box-val" id="heroPlanTitle">尚未设定规则</div>
                       <div class="status-box-sub" id="heroPlanDesc">记录买入理由、到价提醒与复盘日</div>
@@ -201,38 +216,38 @@
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>比手里币贵吗？</span><span class="tf-pill tf-live">实时</span></span>
-                      <button class="q-help-btn" data-term="mnav" type="button">?</button>
+                      <button class="q-help-btn" data-term="mnav" type="button" aria-label="解释：比手里币贵吗（mNAV）" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value tabular" id="qMnav">--</div>
-                    <div class="metric-note" id="qMnavT">读取官网数据中…</div>
+                    <div class="metric-value tabular" id="qMnav"><span class="skel"></span></div>
+                    <div class="metric-note" id="qMnavT">读取官网持币估值中…</div>
                   </div>
 
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>一年里算高低？</span><span class="tf-pill tf-day">近1年日线</span></span>
-                      <button class="q-help-btn" data-term="range" type="button">?</button>
+                      <button class="q-help-btn" data-term="range" type="button" aria-label="解释：一年里算高低" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value tabular" id="qPlace">--</div>
+                    <div class="metric-value tabular" id="qPlace"><span class="skel"></span></div>
                     <div class="range-meter"><div class="range-track"><span class="range-pin" id="qPlacePin" style="left:0%"></span></div></div>
-                    <div class="metric-note" id="qPlaceT">--</div>
+                    <div class="metric-note" id="qPlaceT">统计近一年最高与最低价…</div>
                   </div>
 
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>大方向在涨跌？</span><span class="tf-pill tf-day">日线</span></span>
-                      <button class="q-help-btn" data-term="ma" type="button">?</button>
+                      <button class="q-help-btn" data-term="ma" type="button" aria-label="解释：大方向均线趋势" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value" id="qTrend">--</div>
-                    <div class="metric-note" id="qTrendT">--</div>
+                    <div class="metric-value" id="qTrend"><span class="skel"></span></div>
+                    <div class="metric-note" id="qTrendT">对比近两月与近一年均价…</div>
                   </div>
 
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>一天晃动多大？</span><span class="tf-pill tf-day">近60日线</span></span>
-                      <button class="q-help-btn" data-term="vola" type="button">?</button>
+                      <button class="q-help-btn" data-term="vola" type="button" aria-label="解释：平时一天晃动多大" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value tabular" id="qVola">--</div>
-                    <div class="metric-note" id="qVolaT">--</div>
+                    <div class="metric-value tabular" id="qVola"><span class="skel"></span></div>
+                    <div class="metric-note" id="qVolaT">测算与比特币联动幅度…</div>
                   </div>
                 </div>
               </section>
@@ -242,25 +257,26 @@
                   <div>
                     <div class="card-title">
                       <span>比特币现在怎么看？</span>
-                      <span class="badge badge-btc tabular" id="tiaOvPrice">BTC --</span>
+                      <span class="badge badge-btc tabular" id="tiaOvPrice">读取中</span>
                       <span class="tf-pill tf-day">日线</span>
                       <span class="tf-pill tf-week">周线</span>
                       <span class="tf-pill tf-h4">4小时线</span>
-                      <button class="q-help-btn" data-term="tia" type="button">?</button>
+                      <button class="q-help-btn" data-term="tia" type="button" aria-label="解释：比特币关键位白话看盘" aria-expanded="false">?</button>
                     </div>
-                    <div class="card-sub">把价格结构、黄金区间、筹码密集区与周末缺口翻译成大白话，一眼看清支撑与压力</div>
+                    <div class="card-sub">把价格行为常用的关键位置翻译成大白话，一眼分清下方托底与上方关口</div>
                   </div>
                   <button class="pill-btn sm" id="jumpBtcChartBtn" type="button">去 K 线图看画线 ›</button>
                 </div>
 
                 <div class="tia-headline" id="tiaOvHeadline">正在为您梳理比特币当前大方向与关键价位…</div>
 
-                <div class="price-map">
+                <div class="price-map-strip">
                   <div class="price-map-head">
-                    <span>关键价位地图（从左到右由低到高排列，蓝点是现在的位置）</span>
+                    <span>关键价位标尺（从左到右按价格由低到高，蓝点是现价所在位置）</span>
+                    <span id="tiaMapNowLabel" class="tabular"></span>
                   </div>
                   <div class="price-map-track" id="tiaOvTrack"></div>
-                  <div class="price-map-nodes tabular" id="tiaOvNodes"></div>
+                  <div class="price-map-cols tabular" id="tiaOvNodes"></div>
                 </div>
 
                 <div class="tia-clean-grid" id="tiaOvGrid"></div>
@@ -278,28 +294,28 @@
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>大家现在害怕吗？</span><span class="tf-pill tf-day">日线情绪</span></span>
-                      <button class="q-help-btn" data-term="fear" type="button">?</button>
+                      <button class="q-help-btn" data-term="fear" type="button" aria-label="解释：市场恐惧与贪婪情绪" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value" id="qFear">--</div>
-                    <div class="metric-note" id="qFearT">--</div>
+                    <div class="metric-value" id="qFear"><span class="skel"></span></div>
+                    <div class="metric-note" id="qFearT">读取情绪与美股恐慌指数…</div>
                   </div>
 
                   <div class="metric-cell">
                     <div class="metric-label">
                       <span class="metric-label-left"><span>近期买卖力道</span><span class="tf-pill tf-day">日线</span><span class="tf-pill tf-week">周线</span></span>
-                      <button class="q-help-btn" data-term="rsi" type="button">?</button>
+                      <button class="q-help-btn" data-term="rsi" type="button" aria-label="解释：近期买卖力道 RSI" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value" id="qForce">--</div>
-                    <div class="metric-note" id="qForceT">--</div>
+                    <div class="metric-value" id="qForce"><span class="skel"></span></div>
+                    <div class="metric-note" id="qForceT">计算日线与周线买卖强弱…</div>
                   </div>
 
                   <div class="metric-cell">
                     <div class="metric-label">
-                      <span class="metric-label-left"><span>比特币离 4 年均价多远？</span><span class="tf-pill tf-week">周线·200周</span></span>
-                      <button class="q-help-btn" data-term="cost" type="button">?</button>
+                      <span class="metric-label-left"><span>离比特币 4 年均价多远？</span><span class="tf-pill tf-week">周线·200周</span></span>
+                      <button class="q-help-btn" data-term="cost" type="button" aria-label="解释：比特币 200 周长周期均价" aria-expanded="false">?</button>
                     </div>
-                    <div class="metric-value tabular" id="qCost">--</div>
-                    <div class="metric-note" id="qCostT">--</div>
+                    <div class="metric-value tabular" id="qCost"><span class="skel"></span></div>
+                    <div class="metric-note" id="qCostT">读取 200 周均线与全网成本…</div>
                   </div>
                 </div>
 
@@ -329,7 +345,7 @@
                   <button data-clayout="btc" type="button">比特币 K 线（含关键位画线）</button>
                   <button data-clayout="dual" type="button">上下同屏对照</button>
                 </div>
-                <span class="card-sub">红涨绿跌 · 鼠标移到蜡烛上可看当天价格</span>
+                <span class="card-sub">红涨绿跌 · 鼠标移到蜡烛上可看当天开高低收</span>
               </div>
 
               <div id="chartsDualWrap">
@@ -359,8 +375,13 @@
 
                     <div class="chips-bar" id="chips">
                       <span class="ma-picks" style="display:inline-flex;flex-wrap:wrap;gap:6px 12px"></span>
-                      <label><input id="showCross" type="checkbox" checked /> <span class="cross-name">金叉死叉</span></label>
-                      <label><input id="showEarn" type="checkbox" checked /> 财报日</label>
+                      <details class="more-chips-details">
+                        <summary>更多标记 ▾</summary>
+                        <div class="more-chips-panel">
+                          <label><input id="showCross" type="checkbox" checked /> <span class="cross-name">金叉死叉</span></label>
+                          <label><input id="showEarn" type="checkbox" checked /> 财报日</label>
+                        </div>
+                      </details>
                     </div>
 
                     <div class="ohlc-bar tabular" id="ohlc">将鼠标移到 K 线上查看价格详情…</div>
@@ -380,7 +401,7 @@
                     <div class="readout-block">
                       <div class="readout-head">
                         <span class="metric-label-left"><span>买卖力道 RSI</span><span class="tf-pill tf-day">日线</span><span class="tf-pill tf-week">周线</span></span>
-                        <button class="q-help-btn" data-term="rsi" type="button">?</button>
+                        <button class="q-help-btn" data-term="rsi" type="button" aria-label="解释：MSTR 买卖力道 RSI" aria-expanded="false">?</button>
                       </div>
                       <div class="readout-big tabular" id="rsiV">--</div>
                       <p class="card-sub" id="rsiT"></p>
@@ -388,7 +409,7 @@
                     <div class="readout-block">
                       <div class="readout-head">
                         <span class="metric-label-left"><span>今日成交活跃度</span><span class="tf-pill tf-day">日线</span></span>
-                        <button class="q-help-btn" data-term="vol" type="button">?</button>
+                        <button class="q-help-btn" data-term="vol" type="button" aria-label="解释：MSTR 今日成交活跃度" aria-expanded="false">?</button>
                       </div>
                       <div class="readout-big tabular" id="volV">--</div>
                       <p class="card-sub" id="volT"></p>
@@ -419,13 +440,18 @@
                       </div>
 
                       <div class="chips-bar" id="bChips">
-                        <label title="约半年平均成本构成的趋势支撑/压力带"><input type="checkbox" data-tia="vegas" checked /> <i class="ma-swatch" style="background:var(--vegas-a)"></i>半年趋势带(Vegas)</label>
                         <label title="波段涨跌回吐约三分之二的黄金支撑/阻力位"><input type="checkbox" data-tia="fib" checked /> <i class="ma-swatch" style="background:var(--btc)"></i>黄金关口(0.618–0.66)</label>
-                        <label title="最近成交最集中的中心价与上下边界"><input type="checkbox" data-tia="vp" checked /> <i class="ma-swatch" style="background:var(--purple)"></i>成交密集区(POC)</label>
+                        <label title="最近成交最集中的中心价"><input type="checkbox" data-tia="vp" checked /> <i class="ma-swatch" style="background:var(--purple)"></i>成交密集区(POC)</label>
                         <label title="前高压力、前低防守与假突破/破底翻提醒"><input type="checkbox" data-tia="liquidity" checked /> 前高前低 &amp; 真假突破</label>
-                        <label title="周线开盘强弱线、月线开盘与周末跳空缺口"><input type="checkbox" data-tia="opens" /> 本周开盘 &amp; 跳空缺口</label>
-                        <span class="ma-picks" style="display:inline-flex;flex-wrap:wrap;gap:6px 12px"></span>
-                        <label><input id="bShowCross" type="checkbox" /> <span class="cross-name">金叉死叉</span></label>
+                        <details class="more-chips-details">
+                          <summary>更多均线与画线 ▾</summary>
+                          <div class="more-chips-panel">
+                            <label title="约半年平均成本构成的趋势支撑/压力带"><input type="checkbox" data-tia="vegas" /> <i class="ma-swatch" style="background:var(--vegas-a)"></i>半年趋势带(Vegas)</label>
+                            <label title="周线开盘强弱线与周末跳空缺口"><input type="checkbox" data-tia="opens" /> 本周开盘 &amp; 跳空缺口</label>
+                            <span class="ma-picks" style="display:inline-flex;flex-wrap:wrap;gap:6px 12px"></span>
+                            <label><input id="bShowCross" type="checkbox" /> <span class="cross-name">金叉死叉</span></label>
+                          </div>
+                        </details>
                       </div>
 
                       <div class="ohlc-bar tabular" id="bOhlc">将鼠标移到 K 线上查看价格详情…</div>
@@ -436,14 +462,14 @@
                       <div class="readout-block">
                         <div class="readout-head">
                           <span>各关键位离现价多远</span>
-                          <button class="q-help-btn" data-term="tia" type="button">?</button>
+                          <button class="q-help-btn" data-term="tia" type="button" aria-label="解释：比特币关键位含义" aria-expanded="false">?</button>
                         </div>
                         <ul class="ladder tabular" id="bLadder"></ul>
                       </div>
                       <div class="readout-block">
                         <div class="readout-head">
-                          <span class="metric-label-left"><span>买卖力道 RSI</span><span class="tf-pill tf-day">日</span><span class="tf-pill tf-week">周</span><span class="tf-pill tf-h4">4H</span></span>
-                          <button class="q-help-btn" data-term="rsi" type="button">?</button>
+                          <span class="metric-label-left"><span>买卖力道 RSI</span><span class="tf-pill tf-day">日线</span><span class="tf-pill tf-week">周线</span><span class="tf-pill tf-h4">4H</span></span>
+                          <button class="q-help-btn" data-term="rsi" type="button" aria-label="解释：比特币多周期 RSI" aria-expanded="false">?</button>
                         </div>
                         <div class="readout-big tabular" id="bRsiV">--</div>
                         <p class="card-sub" id="bRsiT"></p>
@@ -451,7 +477,7 @@
                       <div class="readout-block">
                         <div class="readout-head">
                           <span class="metric-label-left"><span>今日成交活跃度</span><span class="tf-pill tf-day">日线</span></span>
-                          <button class="q-help-btn" data-term="vol" type="button">?</button>
+                          <button class="q-help-btn" data-term="vol" type="button" aria-label="解释：比特币今日成交活跃度" aria-expanded="false">?</button>
                         </div>
                         <div class="readout-big tabular" id="bVolV">--</div>
                         <p class="card-sub" id="bVolT"></p>
@@ -468,10 +494,9 @@
                           <span class="tf-pill tf-week">周线</span>
                           <span class="tf-pill tf-h4">4小时线</span>
                         </div>
-                        <div class="card-sub">每项均已标明所属周期（日线看几月、周线看大势、4小时线看近几天）</div>
                       </div>
                     </div>
-                    <div class="tia-headline" id="tiaChartHeadline">正在计算比特币关键位…</div>
+                    <div class="tia-headline" id="tiaChartHeadline">读取中…</div>
                     <div class="tia-clean-grid" id="tiaChartGrid"></div>
                   </section>
                 </div>
@@ -483,24 +508,36 @@
               <section class="card card-compact">
                 <div class="metrics-strip metrics-strip-plain">
                   <div class="metric-cell">
-                    <div class="metric-label"><span class="metric-label-left"><span>官网溢价倍数</span><span class="tf-pill tf-live">实时</span></span></div>
+                    <div class="metric-label">
+                      <span class="metric-label-left"><span>股票比币贵多少？</span><span class="tf-pill tf-live">实时</span></span>
+                      <button class="q-help-btn" data-term="mnav" type="button" aria-label="解释：股票比币贵多少（mNAV）" aria-expanded="false">?</button>
+                    </div>
                     <div class="metric-value tabular" id="valKpiMnav">--</div>
                     <div class="metric-note" id="valKpiMnavNote">读取中…</div>
                   </div>
                   <div class="metric-cell">
-                    <div class="metric-label"><span class="metric-label-left"><span>公司持有比特币</span><span class="tf-pill tf-live">官网披露</span></span></div>
+                    <div class="metric-label">
+                      <span class="metric-label-left"><span>公司攒了多少币？</span><span class="tf-pill tf-live">官网披露</span></span>
+                      <button class="q-help-btn" data-term="holdings" type="button" aria-label="解释：公司持有比特币总量" aria-expanded="false">?</button>
+                    </div>
                     <div class="metric-value tabular" id="valKpiBtc">--</div>
-                    <div class="metric-note" id="valKpiBtcShare">占总供应量比例</div>
+                    <div class="metric-note" id="valKpiBtcShare">占全球总上限比例</div>
                   </div>
                   <div class="metric-cell">
-                    <div class="metric-label"><span class="metric-label-left"><span>扣债后每股含币</span><span class="tf-pill tf-live">实时</span></span></div>
+                    <div class="metric-label">
+                      <span class="metric-label-left"><span>买一股含多少币？</span><span class="tf-pill tf-live">实时</span></span>
+                      <button class="q-help-btn" data-term="pershare" type="button" aria-label="解释：扣债后买一股含多少币" aria-expanded="false">?</button>
+                    </div>
                     <div class="metric-value tabular" id="valKpiNetBps">--</div>
-                    <div class="metric-note" id="valKpiGrossBps">每股净含币价值</div>
+                    <div class="metric-note" id="valKpiGrossBps">扣除债务后的净含币价值</div>
                   </div>
                   <div class="metric-cell">
-                    <div class="metric-label"><span class="metric-label-left"><span>总市值与债务</span><span class="tf-pill tf-live">官网披露</span></span></div>
+                    <div class="metric-label">
+                      <span class="metric-label-left"><span>公司欠债多不多？</span><span class="tf-pill tf-live">官网披露</span></span>
+                      <button class="q-help-btn" data-term="debt" type="button" aria-label="解释：公司总市值、债务与优先股" aria-expanded="false">?</button>
+                    </div>
                     <div class="metric-value tabular" id="valKpiMcap">--</div>
-                    <div class="metric-note" id="valKpiDebt">官网披露口径</div>
+                    <div class="metric-note" id="valKpiDebt">官网披露资本结构</div>
                   </div>
                 </div>
               </section>
@@ -508,12 +545,12 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">股票溢价（mNAV）的历史高低 <span class="tf-pill tf-day">日线历史</span> <button class="q-help-btn" data-term="mnav" type="button">?</button></div>
+                    <div class="card-title">股票溢价（mNAV）的历史高低 <span class="tf-pill tf-day">日线历史</span> <button class="q-help-btn" data-term="mnav" type="button" aria-label="解释：mNAV 历史走势" aria-expanded="false">?</button></div>
                     <div class="card-sub" id="mnavNote">读取官网历史数据…</div>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:6px">
                     <div class="segmented segmented-sm" id="mnavMode">
-                      <button data-mode="official" class="active" type="button">官网数据</button>
+                      <button data-mode="official" class="active" type="button">官网口径</button>
                       <button data-mode="early" type="button">2020 起长周期</button>
                     </div>
                     <div class="segmented segmented-sm" id="mnavRange">
@@ -525,7 +562,7 @@
                 </div>
                 <div class="analytics-split">
                   <div class="facts-panel">
-                    <div style="font-size:11.5px;color:var(--text-tertiary)">当前溢价倍数</div>
+                    <div style="font-size:12px;color:var(--text-tertiary)">当前溢价倍数</div>
                     <div class="facts-big tabular" id="mnavNow">--</div>
                     <p class="card-sub" id="mnavSay">读取中…</p>
                     <dl class="facts-list tabular" id="mnavFacts"></dl>
@@ -540,13 +577,13 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">每一股对应的比特币有没有变多？ <span class="tf-pill tf-day">日线历史</span> <button class="q-help-btn" data-term="pershare" type="button">?</button></div>
-                    <div class="card-sub">观察公司买币速度与增发股票速度谁更快（未扣除债务）</div>
+                    <div class="card-title">每一股对应的比特币有没有变多？ <span class="tf-pill tf-day">日线历史</span> <button class="q-help-btn" data-term="pershare" type="button" aria-label="解释：每股含币量变化" aria-expanded="false">?</button></div>
+                    <div class="card-sub">线往上走说明买币速度跑赢了增发股票速度（每股含金量在提高）</div>
                   </div>
                 </div>
                 <div class="analytics-split">
                   <div class="facts-panel">
-                    <div style="font-size:11.5px;color:var(--text-tertiary)">当前每股对应比特币</div>
+                    <div style="font-size:12px;color:var(--text-tertiary)">当前每股对应比特币</div>
                     <div class="facts-big tabular" id="psNow">--</div>
                     <p class="card-sub" id="psSay">读取中…</p>
                     <dl class="facts-list tabular" id="psFacts"></dl>
@@ -570,7 +607,7 @@
                   <div class="card-header">
                     <div>
                       <div class="card-title">历次财报日与次日涨跌 <span class="tf-pill tf-day">日线</span></div>
-                      <div class="card-sub">来自 Nasdaq（通常美股盘后公布）</div>
+                      <div class="card-sub">来自 Nasdaq（通常在美股盘后公布）</div>
                     </div>
                   </div>
                   <div class="card-sub" id="earnNext" style="margin-bottom:10px;color:var(--text-secondary)">读取中…</div>
@@ -596,39 +633,41 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">我的持仓与抗跌压力测算</div>
+                    <div class="card-title">我的持仓账面状态</div>
                     <div class="card-sub">仅保存在您的电脑本机，点顶部「隐私」可一键打码隐藏金额</div>
+                  </div>
+                  <span class="save-hint" id="posSaveHint" aria-live="polite">已自动保存 ✓</span>
+                </div>
+
+                <div class="grid-12" style="align-items:center">
+                  <div class="col-7">
+                    <form class="apple-form" id="posForm">
+                      <label for="cost">买入均价 ($)</label>
+                      <input class="apple-input tabular" id="cost" type="number" min="0" step="0.01" placeholder="例如 120" style="width:120px" />
+                      <label for="qty">持有股数</label>
+                      <input class="apple-input tabular" id="qty" type="number" min="0" step="any" placeholder="选填" style="width:105px" />
+                    </form>
+                  </div>
+                  <div class="col-5">
+                    <div class="facts-big tabular" id="plV">--</div>
+                    <p class="card-sub" id="plT">填入买入均价后，这里会显示实时涨跌幅与浮盈亏。</p>
                   </div>
                 </div>
 
-                <div class="grid-12">
-                  <div class="col-6 facts-panel">
-                    <form class="apple-form" id="posForm">
-                      <label for="cost">我的买入均价($)</label>
-                      <input class="apple-input tabular" id="cost" type="number" min="0" step="0.01" placeholder="美元" style="width:110px" />
-                      <label for="qty">股数</label>
-                      <input class="apple-input tabular" id="qty" type="number" min="0" step="any" placeholder="选填" style="width:95px" />
-                    </form>
-                    <div class="facts-big tabular" id="plV">--</div>
-                    <p class="card-sub" id="plT">填入买入均价后，MSTR K 线图上会自动画出您的成本线。</p>
-                  </div>
-
-                  <div class="col-6 facts-panel">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px">
-                      <span style="font-size:12.5px;font-weight:600;color:var(--text)">如果遇到大跌会怎样？</span>
-                      <span class="tf-pill tf-day">近5年·日线</span>
-                    </div>
+                <details class="apple-details" style="margin-top:16px;padding-top:12px;border-top:0.5px solid var(--hairline)">
+                  <summary>展开极端行情心理预演（近 5 年历史最大回撤与仓位压力参考） ▾</summary>
+                  <div class="facts-panel" style="margin-top:4px">
                     <dl class="facts-list tabular" id="planStress"></dl>
                     <p class="card-sub" id="planStressNote"></p>
                   </div>
-                </div>
+                </details>
               </section>
 
               <section class="card">
                 <div class="card-header">
                   <div>
                     <div class="card-title">我的自定义交易计划</div>
-                    <div class="card-sub">提前写好应对计划，到价仅作本机弹窗提醒，不会自动交易</div>
+                    <div class="card-sub">提前写好应对预案，到价仅作本机弹窗提醒，不会自动交易</div>
                   </div>
                 </div>
 
@@ -642,7 +681,6 @@
                     <div class="apple-form">
                       <label for="planReview">下次复盘日</label>
                       <input class="apple-input" id="planReview" type="date" />
-                      <span style="color:var(--border-strong)">|</span>
                       <div class="chip-row" id="tmpl">
                         <button type="button" class="chip" data-t="priceBelow" data-n="重看买入理由，评估是否减仓">跌到某价</button>
                         <button type="button" class="chip" data-t="priceAbove" data-n="分批落袋一部分">涨到某价</button>
@@ -698,13 +736,13 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">和科技巨头、大盘比谁涨得多？ <span class="tf-pill tf-day">日线累计</span> <button class="q-help-btn" data-term="mag7" type="button">?</button></div>
-                    <div class="card-sub">从同一天起点按 0% 起算，直观比较累计涨跌幅</div>
+                    <div class="card-title">和比特币、纳指、科技巨头比谁涨得多？ <span class="tf-pill tf-day">日线累计</span> <button class="q-help-btn" data-term="mag7" type="button" aria-label="解释：多资产同起点涨跌对比" aria-expanded="false">?</button></div>
+                    <div class="card-sub">从同一天起点按 0% 起算，默认展示 4 个核心参照，更多股票可点下方展开自选</div>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
                     <div class="chip-row" id="magPreset">
-                      <button class="chip" data-mpreset="core" type="button">只看核心</button>
-                      <button class="chip" data-mpreset="mag7" type="button">七姐妹</button>
+                      <button class="chip" data-mpreset="core" type="button">核心对照</button>
+                      <button class="chip" data-mpreset="mag7" type="button">美股七姐妹</button>
                       <button class="chip" data-mpreset="all" type="button">全选</button>
                     </div>
                     <div class="segmented segmented-sm" id="magRange">
@@ -717,7 +755,10 @@
                   </div>
                 </div>
 
-                <div class="mag-picks" id="magPicks" style="margin-bottom:16px"></div>
+                <details class="apple-details" id="magPickerDetails" style="margin-top:0;margin-bottom:14px">
+                  <summary>展开自选对比标的（当前已选 <b id="magCount">4</b> 项） ▾</summary>
+                  <div class="mag-picks" id="magPicks"></div>
+                </details>
 
                 <div class="analytics-split">
                   <div class="facts-panel" style="padding:12px 14px">
@@ -731,7 +772,7 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">如果过去每月定投，现在赚了还是亏了？ <span class="tf-pill tf-day">日线收盘回测</span> <button class="q-help-btn" data-term="dca" type="button">?</button></div>
+                    <div class="card-title">如果过去每月定投，现在赚了还是亏了？ <span class="tf-pill tf-day">日线收盘回测</span> <button class="q-help-btn" data-term="dca" type="button" aria-label="解释：历史每月定投回测" aria-expanded="false">?</button></div>
                     <div class="card-sub">按历史每月第一个交易日收盘价真实测算</div>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
@@ -754,7 +795,7 @@
 
                 <div class="analytics-split">
                   <div class="facts-panel">
-                    <div style="font-size:11.5px;color:var(--text-tertiary)">摊平后的平均成本</div>
+                    <div style="font-size:12px;color:var(--text-tertiary)">摊平后的平均成本</div>
                     <div class="facts-big tabular" id="dcaAvg">--</div>
                     <p class="card-sub" id="dcaSay">等待数据…</p>
                     <dl class="facts-list tabular" id="dcaFacts"></dl>
@@ -781,13 +822,13 @@
                   </div>
                   <div class="metric-cell">
                     <div class="metric-label"><span>目前能买的基金</span></div>
-                    <div class="metric-value tabular down" id="qdiiStatOpen">--</div>
+                    <div class="metric-value tabular state-ok-text" id="qdiiStatOpen">--</div>
                     <div class="metric-note">开放与限额合计</div>
                   </div>
                   <div class="metric-cell">
                     <div class="metric-label"><span>每天能买 ≥ 1,000 元</span></div>
                     <div class="metric-value tabular" id="qdiiStatBig">--</div>
-                    <div class="metric-note">额度较充裕</div>
+                    <div class="metric-note">单日额度较充裕</div>
                   </div>
                   <div class="metric-cell">
                     <div class="metric-label"><span>状态记录起算日</span></div>
@@ -800,13 +841,13 @@
               <section class="card">
                 <div class="card-header">
                   <div>
-                    <div class="card-title">支付宝等平台能买的纳指 / 标普基金 <button class="q-help-btn" data-term="qdii" type="button">?</button></div>
-                    <div class="card-sub" id="qdiiSay">正在读取…</div>
+                    <div class="card-title">人民币场外纳指 / 标普底仓速查 <button class="q-help-btn" data-term="qdii" type="button" aria-label="解释：什么是场外 QDII 基金" aria-expanded="false">?</button></div>
+                    <div class="card-sub">不想折腾美元换汇、或想用人民币闲钱定投美股大盘做稳健底仓时，可在此查看支付宝 / 天天基金今日限购额度。<span id="qdiiSay"></span></div>
                   </div>
                   <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
                     <div class="segmented segmented-sm" id="qdiiClass">
-                      <button data-c="A" class="active" type="button">A 类（适合长拿）</button>
-                      <button data-c="C" type="button">C 类（适合短持）</button>
+                      <button data-c="A" class="active" type="button">A 类（长拿省费）</button>
+                      <button data-c="C" type="button">C 类（短持免申购费）</button>
                       <button data-c="all" type="button">全部</button>
                     </div>
                     <div class="segmented segmented-sm" id="qdiiFilter">
@@ -818,7 +859,7 @@
                       <button data-idx="纳指 100" type="button">纳指 100</button>
                       <button data-idx="标普 500" type="button">标普 500</button>
                     </div>
-                    <input class="apple-input" id="qdiiSearch" type="search" placeholder="搜索名称 / 代码 / 基金公司" style="width:190px" />
+                    <input class="apple-input" id="qdiiSearch" type="search" placeholder="搜名称 / 代码 / 基金公司" aria-label="搜索场外基金" style="width:185px" />
                   </div>
                 </div>
 
@@ -826,10 +867,105 @@
                 <p class="card-sub" id="qdiiNote" style="margin-top:10px"></p>
               </section>
             </div>
+
+            <!-- 7. AI 投研（TradingAgents 深度联动） -->
+            <div class="view-pane" data-pane="ai">
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">TradingAgents AI 投研联动</div>
+                    <div class="card-sub">自动把你当前「MSTR 看盘」的精准实时快照喂给多代理投研引擎，再联网检索最新英文新闻、SEC 公告与风险。</div>
+                  </div>
+                  <div class="ai-status-pill">
+                    <span class="sync-dot" id="aiEngineDot"></span>
+                    <span id="aiEngineStatus">检测引擎中…</span>
+                  </div>
+                </div>
+
+                <div class="ai-install-hint" id="aiInstallHint" hidden>
+                  本机未检测到 <code>tradingagents</code> CLI（不影响其他 6 个看盘视图）。如需解锁 AI 投研，请在终端安装官方 CLI 并配置 Key。
+                </div>
+
+                <div class="ai-ctx-bar">
+                  <div class="ai-ctx-preview tabular" id="aiCtxPreview">行情加载中，稍后自动同步实时快照…</div>
+                  <div class="ai-ctx-checks">
+                    <label class="ai-check"><input type="checkbox" id="aiAttachSnap" checked /> 自动附带实时看盘快照</label>
+                    <label class="ai-check"><input type="checkbox" id="aiAttachPlan" /> 附带我的持仓与交易计划（脱敏）</label>
+                  </div>
+                </div>
+
+                <div class="ai-tpl-grid" id="aiTplGrid"></div>
+
+                <div class="ai-composer">
+                  <textarea id="aiQuestion" class="ai-textarea" rows="3" placeholder="点击上方模板填入，或直接输入任何关于 MSTR / BTC / 美股的投研问题…"></textarea>
+                  <div class="ai-composer-bar">
+                    <div class="ai-bar-left">
+                      <select id="aiModelSelect" class="apple-input ai-select" aria-label="选择 AI 模型"></select>
+                      <select id="aiReasoningSelect" class="apple-input ai-select" aria-label="选择推理深度">
+                        <option value="">推理：默认</option>
+                        <option value="low">推理：快速</option>
+                        <option value="medium">推理：标准</option>
+                        <option value="high">推理：深度</option>
+                      </select>
+                      <span class="ai-followup-badge" id="aiFollowupBadge" hidden>
+                        ↳ 追问当前会话 <button id="aiClearFollowup" type="button">×</button>
+                      </span>
+                    </div>
+                    <div class="ai-bar-right">
+                      <button class="pill-btn sm" id="aiClearBtn" type="button">清空</button>
+                      <button class="pill-btn sm" id="aiStopBtn" type="button" hidden>停止</button>
+                      <button class="pill-btn primary" id="aiRunBtn" type="button">开始投研 (⌘↵)</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="ai-error-box" id="aiErrorBox" hidden></div>
+              </section>
+
+              <section class="card" id="aiReportCard" hidden>
+                <div class="card-header">
+                  <div style="min-width:0;flex:1">
+                    <div class="card-title" id="aiReportTitle"></div>
+                    <div class="card-sub tabular" id="aiReportMeta"></div>
+                  </div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap">
+                    <button class="pill-btn sm" id="aiFollowupBtn" type="button">继续追问</button>
+                    <button class="pill-btn sm" id="aiCopyBtn" type="button">复制</button>
+                    <button class="pill-btn sm" id="aiExportBtn" type="button">导出 .md</button>
+                  </div>
+                </div>
+
+                <div class="ai-tools-strip" id="aiToolsStrip" hidden>
+                  <div class="ai-tools-top" id="aiToolsToggle">
+                    <span id="aiToolsStatus">数据检索</span>
+                    <span class="tabular" id="aiElapsed"></span>
+                  </div>
+                  <div class="ai-tool-pills" id="aiToolPills"></div>
+                </div>
+
+                <div class="ai-md-body" id="aiReportBody"></div>
+
+                <div class="ai-sources-box" id="aiSourcesBox" hidden>
+                  <div class="ai-sources-title">数据来源与取数时间</div>
+                  <div class="ai-sources-grid" id="aiSourcesGrid"></div>
+                </div>
+              </section>
+
+              <section class="card">
+                <div class="card-header">
+                  <div>
+                    <div class="card-title">历史 AI 研报</div>
+                    <div class="card-sub">自动保存在本机 <code>data/ai-reports.json</code>，随时点开复看。</div>
+                  </div>
+                  <span class="card-sub tabular" id="aiHistoryCount">0 份</span>
+                </div>
+                <div class="ai-hist-list" id="aiHistoryList"></div>
+              </section>
+            </div>
           </div>
 
           <footer class="footer-note">
-            数据来自 Yahoo Finance（含 CME 期货）、Strategy 官网、Nasdaq 与 GlobalAssetHistory。页面仅将公开数据翻译为通俗参考，不构成任何投资建议。
+            数据来自 Yahoo Finance（含 CME 期货）、Strategy 官网、Nasdaq、GlobalAssetHistory 与本地 TradingAgents。快捷键：数字键 1–7 切页面 · R 刷新 · P 隐私打码 · Esc 关闭弹窗。页面仅作通俗参考，不构成任何投资建议。
           </footer>
         </main>
       </div>
@@ -840,9 +976,9 @@
         <div class="sheet-header">
           <div>
             <div style="font-size:15px;font-weight:600" id="sourceModalTitle">8 路数据源实时状态</div>
-            <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">遇到波动时自动保留上一次缓存，不会显示为 0</div>
+            <div style="font-size:12px;color:var(--text-tertiary);margin-top:2px">遇到网络波动时自动保留上一次缓存，绝不显示为 0</div>
           </div>
-          <button class="pill-btn sm" id="closeSourceModal" type="button">关闭</button>
+          <button class="pill-btn sm" id="closeSourceModal" type="button">关闭 (Esc)</button>
         </div>
         <div class="sheet-body">
           <div class="table-wrap"><table id="sourceTable"></table></div>
@@ -853,7 +989,7 @@
       </div>
     </div>
 
-    <div class="toast" id="toast" hidden></div>
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
     <script src="/lightweight-charts.js"></script>
     <script src="/calc.js"></script>

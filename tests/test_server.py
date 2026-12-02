@@ -127,6 +127,7 @@ class Safety(unittest.TestCase):
             "/calc.js",
             "/app/store.js",
             "/app/charts.js",
+            "/app/ai.js",
             "/app/main.js",
         }
         self.assertEqual(set(server.STATIC), expected)

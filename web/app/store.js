@@ -16,12 +16,12 @@ export const MAG7_LIST = [
 
 export const MAG_EXTRA_LIST = [
   ['MSTR', '微策略', '#1D1D1F'],
-  ['BMNR', 'BitMine', '#00A3A3'],
-  ['QQQ', '纳指 100', '#007AFF'],
-  ['^GSPC', '标普 500', '#188038'],
+  ['BMNR', 'BitMine(屯币股)', '#008B8B'],
+  ['QQQ', '纳指 100', '#0058B8'],
+  ['^GSPC', '标普 500', '#137333'],
 ];
 
-export const MAG_BTC_ITEM = ['BTC', '比特币', '#F7931A'];
+export const MAG_BTC_ITEM = ['BTC', '比特币', '#C26100'];
 
 export const MAG_CN_LIST = [
   ['000001.SS', '上证指数', '#C0392B'],
@@ -32,23 +32,19 @@ export const MAG_LEAD_LIST = [
   ['TSM', '台积电', '#B7791F'],
   ['AVGO', '博通', '#8E44AD'],
   ['MU', '美光', '#C0392B'],
-  ['PLTR', 'Palantir', '#7F8C8D'],
-  ['SPCX', 'SpaceX', '#1F2D3D'],
+  ['PLTR', 'Palantir', '#5C5C62'],
+  ['SPCX', '太空ETF', '#1F2D3D'],
   ['COIN', 'Coinbase', '#2C6BED'],
   ['LLY', '礼来', '#D35400'],
   ['JPM', '摩根大通', '#2E86C1'],
   ['BRK-B', '伯克希尔', '#6C3483'],
   ['WMT', '沃尔玛', '#0E9F9A'],
-  ['MCD', '麦当劳', '#E6A700'],
+  ['MCD', '麦当劳', '#B45309'],
   ['KO', '可口可乐', '#E41E26'],
   ['XOM', '埃克森美孚', '#A04000'],
 ];
 
-export const DEFAULT_MAG_SHOWN = [
-  ...MAG7_LIST,
-  ...MAG_EXTRA_LIST,
-  MAG_BTC_ITEM,
-].map((x) => x[0]);
+export const DEFAULT_MAG_SHOWN = ['MSTR', 'BTC', 'QQQ', '^GSPC'];
 
 export function createDefaultUserData() {
   return {
@@ -61,7 +57,7 @@ export function createDefaultUserData() {
       maShow: { short: true, mid: true, long: true },
       btcMaShow: { short: false, mid: false, long: true },
       tiaShow: {
-        vegas: true,
+        vegas: false,
         fib: true,
         vp: true,
         liquidity: true,

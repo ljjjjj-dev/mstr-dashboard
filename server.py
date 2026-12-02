@@ -2,10 +2,13 @@
 """MSTR 看盘的本地服务：提供页面、转发实时行情、保存个人配置与备份、发送 Mac 通知。只监听本机。"""
 import json
 import os
+import re
 import shutil
 import subprocess
 import threading
 import time
+import uuid
+from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -58,12 +61,15 @@ STATIC = {
     "/calc.js": ("web/calc.js", "text/javascript; charset=utf-8"),
     "/app/store.js": ("web/app/store.js", "text/javascript; charset=utf-8"),
     "/app/charts.js": ("web/app/charts.js", "text/javascript; charset=utf-8"),
+    "/app/ai.js": ("web/app/ai.js", "text/javascript; charset=utf-8"),
     "/app/main.js": ("web/app/main.js", "text/javascript; charset=utf-8"),
 }
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"
 
 USER_DATA_FILE = ROOT / "data" / "user-data.json"
 BACKUP_DIR = ROOT / "data" / "backups"
+AI_REPORTS_FILE = ROOT / "data" / "ai-reports.json"
+TAURIC_HOME = Path(os.environ.get("TRADINGAGENTS_HOME", str(Path.home() / ".tauric" / "tradingagents")))
 MAX_USER_DATA_BYTES = 524288
 
 _cache = {}
@@ -256,6 +262,59 @@ def is_json_content_type(header_value):
     return header_value.split(";")[0].strip().lower() == "application/json"
 
 
+def find_tradingagents_bin():
+    for cand in ("/opt/homebrew/bin/tradingagents", str(Path.home() / ".local" / "bin" / "tradingagents")):
+        if os.path.isfile(cand) and os.access(cand, os.X_OK):
+            return cand
+    return shutil.which("tradingagents")
+
+
+def get_ai_status():
+    bin_path = find_tradingagents_bin()
+    version = None
+    if bin_path:
+        try:
+            out = subprocess.check_output([bin_path, "--version"], stderr=subprocess.DEVNULL, timeout=5)
+            version = out.decode("utf-8", "ignore").strip()
+        except Exception:
+            version = None
+    connected = {
+        "tauric": bool(os.environ.get("TAURIC_API_KEY")),
+        "google": bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")),
+        "openai": bool(os.environ.get("OPENAI_API_KEY")),
+        "deepseek": bool(os.environ.get("DEEPSEEK_API_KEY")),
+        "openrouter": bool(os.environ.get("OPENROUTER_API_KEY")),
+    }
+    cred_path = TAURIC_HOME / "credentials.json"
+    if cred_path.is_file():
+        try:
+            creds = json.loads(cred_path.read_text(encoding="utf-8"))
+            if isinstance(creds, dict):
+                for k in list(connected.keys()):
+                    if isinstance(creds.get(k), str) and creds[k].strip():
+                        connected[k] = True
+        except (OSError, ValueError):
+            pass
+    return {"available": bool(bin_path and version), "version": version, "connected": connected}
+
+
+def load_ai_reports(path=AI_REPORTS_FILE):
+    if not path.is_file():
+        return []
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def save_ai_reports(items, path=AI_REPORTS_FILE):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(items[:80], ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(path)
+
+
 class Handler(BaseHTTPRequestHandler):
     def send_body(self, status, body, content_type="application/json; charset=utf-8"):
         self.send_response(status)
@@ -330,6 +389,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_body(200, fetch_chart("BTC-USD", "range=60d&interval=1h"))
             except Exception:
                 return self.send_body(502, b'{"error":"upstream"}')
+        if parsed.path == "/api/ai/status":
+            return self.send_body(200, json.dumps(get_ai_status(), ensure_ascii=False).encode("utf-8"))
+        if parsed.path == "/api/ai/reports":
+            return self.send_body(200, json.dumps({"reports": load_ai_reports()}, ensure_ascii=False).encode("utf-8"))
         self.send_body(404, b"{}")
 
     def do_POST(self):
@@ -355,7 +418,165 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, KeyError, TypeError):
                 return self.send_body(400, b"{}")
             return self.send_body(200, b"{}")
+        if self.path == "/api/ai/delete-report":
+            try:
+                raw_len = min(int(self.headers.get("Content-Length") or 0), 4096)
+                rid = str(json.loads(self.rfile.read(raw_len)).get("id") or "")
+                items = [r for r in load_ai_reports() if r.get("id") != rid]
+                save_ai_reports(items)
+                return self.send_body(200, b'{"ok":true}')
+            except Exception:
+                return self.send_body(400, b'{"error":"bad_request"}')
+        if self.path == "/api/ai/research":
+            return self.handle_ai_research()
         return self.send_body(403, b"{}")
+
+    def handle_ai_research(self):
+        try:
+            raw_len = min(int(self.headers.get("Content-Length") or 0), 65536)
+            body = json.loads(self.rfile.read(raw_len))
+        except Exception:
+            return self.send_body(400, b'{"error":"invalid_json"}')
+
+        question = str(body.get("question") or "").strip()
+        if not question:
+            return self.send_body(400, json.dumps({"error": "请输入投研问题"}, ensure_ascii=False).encode("utf-8"))
+
+        bin_path = find_tradingagents_bin()
+        if not bin_path:
+            return self.send_body(503, json.dumps({"error": "本机未检测到 tradingagents CLI，请先安装。"}, ensure_ascii=False).encode("utf-8"))
+
+        ctx_summary = str(body.get("contextSummary") or "").strip()
+        model = str(body.get("model") or "").strip()
+        reasoning = str(body.get("reasoning") or "").strip()
+        resume_session = str(body.get("sessionId") or "").strip()
+
+        full_prompt = (
+            f"【以下为本机 MSTR看盘 实时精准快照，请以此口径为基准结合最新公告与新闻深度分析】\n{ctx_summary}\n\n【用户问题】\n{question}"
+            if ctx_summary
+            else question
+        )
+
+        args = [bin_path, "-p", full_prompt, "--json"]
+        if resume_session and re.match(r"^[a-zA-Z0-9_-]+$", resume_session):
+            args += ["--resume", resume_session]
+        if model and re.match(r"^[a-zA-Z0-9._:/-]+$", model):
+            args += ["--model", model]
+        if reasoning in {"none", "minimal", "low", "medium", "high", "xhigh", "max"}:
+            args += ["--reasoning", reasoning]
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("Connection", "keep-alive")
+        self.end_headers()
+
+        def emit(ev_name, payload):
+            chunk = f"event: {ev_name}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n".encode("utf-8")
+            self.wfile.write(chunk)
+            self.wfile.flush()
+
+        env = dict(os.environ, NO_COLOR="1")
+        started = time.monotonic()
+        proc = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace", env=env)
+
+        session_id = resume_session
+        answer_text = ""
+        final_usage = None
+        last_error = ""
+        tools = []
+        tool_map = {}
+        sources = []
+
+        try:
+            assert proc.stdout is not None
+            for line in proc.stdout:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    obj = json.loads(line)
+                except ValueError:
+                    continue
+                if obj.get("session") and not session_id:
+                    session_id = obj["session"]
+                ev = obj.get("event") or {}
+                etype = ev.get("type")
+
+                if etype == "session.started":
+                    emit("session", {"sessionId": obj.get("session"), "model": ev.get("model")})
+                elif etype == "tool.called":
+                    t = {
+                        "call": ev.get("call"),
+                        "name": ev.get("name"),
+                        "label": ev.get("label") or "",
+                        "status": "running",
+                        "summary": "",
+                        "source": "",
+                        "asOf": "",
+                    }
+                    tool_map[t["call"]] = t
+                    tools.append(t)
+                    emit("tool_start", t)
+                elif etype == "tool.completed":
+                    cid = ev.get("call")
+                    t = tool_map.get(cid) or {"call": cid, "name": "tool"}
+                    t["status"] = "done"
+                    t["summary"] = ev.get("summary") or ""
+                    t["source"] = ev.get("source") or ""
+                    t["asOf"] = ev.get("asOf") or ""
+                    if ev.get("evidence") or t["source"]:
+                        sources.append({"name": t.get("name", ""), "label": t.get("label", ""), "source": t["source"], "asOf": t["asOf"]})
+                    emit("tool_done", t)
+                elif etype == "model.text.delta":
+                    delta = ev.get("text") or ""
+                    if delta:
+                        answer_text += delta
+                        emit("delta", {"text": delta})
+                elif etype == "usage.updated":
+                    final_usage = ev.get("usage") or final_usage
+                elif etype in ("turn.completed", "answer"):
+                    if isinstance(ev.get("answer"), str) and ev["answer"].strip():
+                        answer_text = ev["answer"]
+                elif etype in ("error", "turn.failed", "agent.failed"):
+                    err_obj = ev.get("error")
+                    msg = (err_obj.get("message") if isinstance(err_obj, dict) else (err_obj if isinstance(err_obj, str) else ev.get("message"))) or "执行出错"
+                    kind = err_obj.get("kind", "") if isinstance(err_obj, dict) else ""
+                    if msg and msg != last_error:
+                        last_error = msg
+                        emit("error", {"message": msg, "kind": kind})
+
+            code = proc.wait(timeout=15)
+            duration_ms = int((time.monotonic() - started) * 1000)
+            if code != 0 and not answer_text:
+                if not last_error:
+                    err_txt = (proc.stderr.read() if proc.stderr else "").strip()
+                    clean = "\n".join(l for l in err_txt.splitlines() if l.strip() and not l.startswith("warning:"))
+                    emit("error", {"message": clean or f"TradingAgents 退出码: {code}"})
+                return
+
+            report = {
+                "id": str(uuid.uuid4()),
+                "question": question,
+                "answer": answer_text.strip(),
+                "sessionId": session_id,
+                "model": model or "default",
+                "hasContext": bool(ctx_summary),
+                "tools": tools,
+                "sources": sources,
+                "usage": final_usage,
+                "durationMs": duration_ms,
+                "createdAt": datetime.now(timezone.utc).isoformat(),
+            }
+            history = load_ai_reports()
+            history.insert(0, report)
+            save_ai_reports(history)
+            emit("done", {"report": report})
+        except (BrokenPipeError, ConnectionResetError):
+            proc.terminate()
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
 
     def log_message(self, *args):
         pass

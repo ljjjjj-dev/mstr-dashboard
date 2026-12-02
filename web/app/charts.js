@@ -41,7 +41,7 @@ function baseOptions(extra = {}) {
       background: { color: 'transparent' },
       textColor: css('--text-tertiary'),
       fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif',
-      fontSize: 10.5,
+      fontSize: 11.5,
       attributionLogo: false,
     },
     grid: {
@@ -53,7 +53,7 @@ function baseOptions(extra = {}) {
       horzLine: { color: css('--text-muted'), labelBackgroundColor: css('--card-subtle') },
     },
     rightPriceScale: { borderColor: css('--chart-line') },
-    timeScale: { borderColor: css('--chart-line') },
+    timeScale: { borderColor: css('--chart-line'), rightOffset: 3 },
     localization: { dateFormat: 'yyyy-MM-dd', locale: 'zh-CN' },
     ...extra,
   };
@@ -654,8 +654,15 @@ export class ChartManager {
     if (S.btc) lines.BTC = rebaseSeries(S.btc.bars, from);
     if (S.qqq) lines.QQQ = rebaseSeries(S.qqq.bars, from);
 
+    const showLabels = shownSet.size <= 6;
+    const nameMap = Object.fromEntries(MAG_ALL.map(([s, n]) => [s, n.replace(/\(.*\)/, '')]));
     for (const [sym, series] of Object.entries(this.mag.seriesMap)) {
-      series.setData(shownSet.has(sym) && lines[sym] ? lines[sym].points : []);
+      const active = shownSet.has(sym) && !!lines[sym];
+      series.applyOptions({
+        lastValueVisible: active && showLabels,
+        title: active && showLabels ? (nameMap[sym] || sym) : '',
+      });
+      series.setData(active ? lines[sym].points : []);
     }
     const key = months + ':' + last + ':' + [...shownSet].sort().join(',');
     if (key !== this.lastDrawKeys.mag) {
