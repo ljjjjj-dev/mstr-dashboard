@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  在自己的 Mac 上本地查看 MSTR（Strategy Inc）的行情、mNAV、持币结构、多资产对照与 AI 多代理深度投研。<br>
-  融合极简高对比设计，零第三方依赖，七个工作台一站看全。
+  在 Mac 本地查看 MSTR（Strategy Inc）的行情、官网 mNAV、BTC 持仓、多资产对比和场外 QDII，接入 TradingAgents 做 AI 投研。<br>
+  用系统自带 Python 3 直接跑，数据存在本机，支持浅色和深色模式。
 </p>
 
 <p align="center">
   <a href="https://github.com/ljjjjj-dev/mstr-dashboard/actions/workflows/test.yml"><img src="https://github.com/ljjjjj-dev/mstr-dashboard/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-black?logo=apple" alt="macOS">
-  <img src="https://img.shields.io/badge/Server-Zero--Dep%20Python%203-3776AB?logo=python&logoColor=white" alt="Zero-Dep Python 3">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
   <img src="https://img.shields.io/badge/Charts-Lightweight%20Charts-2962FF" alt="Lightweight Charts">
 </p>
 
@@ -42,7 +42,7 @@
 4. **持仓与交易计划**：填写自己的成本价与股数（K 线图自动画成本参考虚线），测算极端回撤压力，设定价格 / 回撤 / 200 日线 / mNAV / 复盘日期条件并支持历史回看、实盘交易日志和 6 项计划体检。
 5. **对比与定投**：MSTR 与美股七姐妹、各行业龙头、纳指 100、标普 500、上证指数、沪深 300、比特币、BitMine 同屏比累计涨跌，支持快捷预设分组与定投历史模拟。
 6. **场外基金 QDII**：纳指 100 和标普 500 场外 QDII 基金，支持 A/C 类、只看能买、指数筛选与实时搜索，自动记录申购状态变化日期。
-7. **AI 投研（TradingAgents 深度联动）**：内置 [TradingAgents](https://github.com/TauricResearch/TradingAgents) 多代理投研工作台。自动将当前看盘的精准实时快照（MSTR 现价、BTC 现价、官网 mNAV、持币量、VIX）注入给 AI，并可选脱敏附带你的持仓成本与交易规则（不含总股数与总资产），提供 6 组专属 MSTR 研报模板、多模型切换（OpenAI / Google Gemini / DeepSeek / Tauric）、流式工具溯源、多轮追问与本地历史存档。未安装 CLI 时优雅降级，不影响前 6 个看盘视图。
+7. **AI 投研（TradingAgents 联动）**：调用本机的 [TradingAgents](https://github.com/TauricResearch/TradingAgents) CLI 做投研分析。会自动把当前看盘里的实时数据（MSTR 现价、BTC 现价、官网 mNAV、持币量、VIX）带进上下文，也可以勾选附带脱敏后的持仓成本和交易规则（不传总股数和总金额）。支持 6 个 MSTR 常用模板、切换模型（OpenAI / Google Gemini / DeepSeek / Tauric）、追问和本地存档。没装命令行工具也不影响，前六个页面照常能用。
 
 ### 页面上的名词
 

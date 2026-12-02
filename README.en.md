@@ -9,15 +9,15 @@
 </p>
 
 <p align="center">
-  A local, zero-dependency macOS dashboard for tracking MSTR (Strategy Inc) live quotes, mNAV, BTC holdings, multi-asset comparisons, and integrated AI multi-agent equity research.<br>
-  High-contrast minimalist design with Light & Dark themes — seven workspaces in one local app.
+  A local macOS dashboard for MSTR (Strategy Inc): live quotes, official mNAV, BTC holdings, multi-asset comparison, China QDII funds, and optional TradingAgents AI research.<br>
+  Runs directly on macOS built-in Python 3. All personal data stays on your Mac.
 </p>
 
 <p align="center">
   <a href="https://github.com/ljjjjj-dev/mstr-dashboard/actions/workflows/test.yml"><img src="https://github.com/ljjjjj-dev/mstr-dashboard/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT"></a>
   <img src="https://img.shields.io/badge/macOS-Apple%20Silicon%20%7C%20Intel-black?logo=apple" alt="macOS">
-  <img src="https://img.shields.io/badge/Server-Zero--Dep%20Python%203-3776AB?logo=python&logoColor=white" alt="Zero-Dep Python 3">
+  <img src="https://img.shields.io/badge/Python-3-3776AB?logo=python&logoColor=white" alt="Python 3">
   <img src="https://img.shields.io/badge/Charts-Lightweight%20Charts-2962FF" alt="Lightweight Charts">
 </p>
 
@@ -45,7 +45,7 @@ Seven focused workspaces accessible from the left sidebar (or keyboard shortcuts
 
 ## Quick Start
 
-Requires **macOS** and built-in **Python 3** (zero third-party packages required):
+Requires **macOS** and built-in **Python 3** (no `pip install` needed):
 
 ```bash
 git clone https://github.com/ljjjjj-dev/mstr-dashboard.git
