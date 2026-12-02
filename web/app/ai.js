@@ -314,7 +314,8 @@ export function initAiTab({ getSnapshot, getPlanSummary }) {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = '';
-      while (true) {
+      let streamDone = false;
+      while (!streamDone) {
         const { done, value } = await reader.read();
         if (done) break;
         buf += dec.decode(value, { stream: true });
@@ -343,19 +344,28 @@ export function initAiTab({ getSnapshot, getPlanSummary }) {
             liveText += payload.text || '';
             $('aiReportBody').innerHTML = renderMd(liveText);
           } else if (evName === 'error') {
+            clearInterval(timerId);
+            timerId = null;
             const msg = payload.kind === 'rate_limited'
               ? `当前模型额度/频率受限，建议在下方切换为 OpenAI GPT-4.1 mini 或其他模型。\n详情：${payload.message}`
               : (payload.message || '执行出错');
             showErr(msg);
             $('aiToolsStatus').textContent = '执行中止';
             $('aiReportMeta').textContent = '请求未完成';
+            streamDone = true;
+            break;
           } else if (evName === 'done' && payload.report) {
+            clearInterval(timerId);
+            timerId = null;
             reports.unshift(payload.report);
             displayReport(payload.report);
             clearFollowup();
+            streamDone = true;
+            break;
           }
         }
       }
+      if (streamDone) reader.cancel().catch(() => {});
     } catch (err) {
       if (err.name === 'AbortError') $('aiToolsStatus').textContent = '已手动停止';
       else showErr(err.message || '请求失败');
